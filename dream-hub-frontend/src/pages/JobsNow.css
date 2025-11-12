@@ -1,0 +1,61 @@
+/* src/pages/JobsNow.css */
+
+.jobsnow-container {
+  padding: 40px;
+  background-color: #f9fafc;
+  min-height: 100vh;
+}
+
+.jobsnow-title {
+  text-align: center;
+  font-size: 2rem;
+  color: #0d1b2a;
+  margin-bottom: 30px;
+}
+
+.jobsnow-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.job-card {
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.job-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.12);
+}
+
+.job-card h3 {
+  color: #023e8a;
+  margin-bottom: 10px;
+}
+
+.job-card p {
+  margin: 4px 0;
+  color: #333;
+}
+
+.apply-btn,
+.login-btn {
+  margin-top: 12px;
+  padding: 8px 16px;
+  background-color: #0077b6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.3s ease;
+}
+
+.apply-btn:hover,
+.login-btn:hover {
+  background-color: #0096c7;
+}
