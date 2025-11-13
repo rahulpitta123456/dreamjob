@@ -13,10 +13,15 @@ import EditJob from "./pages/Admin/EditJob";
 import Applications from "./pages/Admin/Applications";
 import JobsNow from "./pages/JobsNow";
 import OurClients from "./pages/OurClients";
-import OurService from "./pages/OurService";
+// import OurService from "./pages/OurServices";
 import AboutUs from "./pages/AboutUs";
 import ContactUs from "./pages/ContactUs";
 import ApplyForm from "./pages/ApplyForm";
+// import AdminAnalytics from "./pages/Admin/Analytics";
+import Analytics from "./pages/Admin/Analytics";
+import MyApplications from "./pages/MyApplication";
+import OurServices from "./pages/OurServices";
+import Footer from "./pages/Footer";
 
 const App = () => {
   const { role,token } = useContext(AuthContext);
@@ -31,10 +36,11 @@ const App = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/jobs" element={<JobsNow />}/>
         <Route path="/clients" element={<OurClients />}/>
-        <Route path="/services" element={<OurService />}/>
+        <Route path="/services" element={<OurServices />}/>
         <Route path="/about" element={<AboutUs />}/>
         <Route path="/contact" element={<ContactUs />}/>
         <Route path="/apply/:jobId" element={<ApplyForm />} />
+        <Route path="/my-applications" element={<MyApplications />}/>
 
 
 
@@ -46,9 +52,10 @@ const App = () => {
         // <Route path="/admin/view-jobs" element={<ViewJobs />} />
         <Route path="/edit-job/:id" element={<EditJob />} />
         <Route path="/admin/applications/:id" element={<Applications />} />
-        {/* <Route path="/admin/analytics" element={<h1>Analytics</h1>} /> */}
+        <Route path="/admin/analytics" element={<Analytics />} />
         {/* <Route path="/admin/contact" element={<h1>Contact</h1>} /> */} 
       </Routes>
+      <Footer />
     </div>
   );
 };

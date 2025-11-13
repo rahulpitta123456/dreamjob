@@ -15,24 +15,26 @@ export const AuthProvider = ({ children }) => {
 
   const api = axios.create({ baseURL: API_URL });
 
-  // Attach token automatically
+  // Attach token to every request
   api.interceptors.request.use((config) => {
     const savedToken = localStorage.getItem("token");
-    if (savedToken) config.headers.Authorization = `Bearer ${savedToken}`;
+    if (savedToken) {
+      config.headers.Authorization = `Bearer ${savedToken}`;
+    }
     return config;
   });
 
-  // ✅ Save token and user role
+  // Save auth data
   const saveAuthData = (newToken, userData) => {
     localStorage.setItem("token", newToken);
     localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("role", userData.role); // ← save role (admin/user)
+    localStorage.setItem("role", userData.role || "user");
     setToken(newToken);
     setUser(userData);
-    setRole(userData.role);
+    setRole(userData.role || "user");
   };
 
-  // ✅ Remove token and user data
+  // Logout
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -42,31 +44,41 @@ export const AuthProvider = ({ children }) => {
     setRole(null);
   };
 
-  // ✅ Register user
+  // Register
   const register = async (userData) => {
     try {
       const response = await api.post("/auth/register", userData);
       return response.data;
     } catch (err) {
-      console.error("Registration failed:", err);
-      throw err;
+      throw err.response?.data || err;
     }
   };
 
-  // ✅ Login user
+  // Login (user)
   const login = async (credentials) => {
     try {
       const response = await api.post("/auth/login", credentials);
-      const { token, user } = response.data; // your backend should return user + token
+      const { token, user } = response.data;
       saveAuthData(token, user);
       return response.data;
     } catch (err) {
-      console.error("Login failed:", err);
-      throw err;
+      throw err.response?.data || err;
     }
   };
 
-  // ✅ Auto-load user if token exists
+  // Admin Login
+  const adminLogin = async (credentials) => {
+    try {
+      const response = await api.post("/auth/admin/login", credentials); // ← FIXED: added "/"
+      const { token, admin } = response.data;
+      saveAuthData(token, admin);
+      return response.data;
+    } catch (err) {
+      throw err.response?.data || err;
+    }
+  };
+
+  // Auto-load user profile on mount if token exists
   useEffect(() => {
     if (token && !user) {
       api
@@ -74,26 +86,15 @@ export const AuthProvider = ({ children }) => {
         .then((res) => {
           setUser(res.data);
           setRole(res.data.role);
+          localStorage.setItem("user", JSON.stringify(res.data));
+          localStorage.setItem("role", res.data.role);
         })
-        .catch(() => logout());
+        .catch((err) => {
+          console.error("Auto-login failed:", err);
+          logout();
+        });
     }
-  }, [token]);
-  // ✅ Admin login
-const adminLogin = async (credentials) => {
-  try {
-    const response = await api.post("auth/admin/login", credentials);
-    const { token, admin } = response.data;
-
-    // store with admin data
-    saveAuthData(token, admin);
-
-    return response.data;
-  } catch (err) {
-    console.error("Admin login failed:", err);
-    throw err;
-  }
-};
-
+  }, [token, api]); // ← FIXED: added `api` to deps
 
   return (
     <AuthContext.Provider
@@ -104,7 +105,7 @@ const adminLogin = async (credentials) => {
         role,
         login,
         register,
-         adminLogin,
+        adminLogin,
         logout,
       }}
     >

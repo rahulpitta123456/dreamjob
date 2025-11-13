@@ -1,14 +1,24 @@
 import express from "express";
-import { createJob, updateJob, deleteJob, getAllJobs, getJobById } from "../controllers/jobController.js";
+import {
+  getRecentJobs,
+  getJobById,
+  getAllJobs,
+  createJob,
+  updateJob,
+  deleteJob
+} from "../controllers/jobController.js";
 import { verifyToken, verifyAdmin } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Public routes
+// SPECIFIC ROUTES FIRST
+router.get("/recent", getRecentJobs);     // ← MUST BE BEFORE :id
 router.get("/", getAllJobs);
+
+// DYNAMIC ROUTE LAST
 router.get("/:id", getJobById);
 
-// Admin-only routes
+// Admin routes
 router.post("/", verifyToken, verifyAdmin, createJob);
 router.put("/:id", verifyToken, verifyAdmin, updateJob);
 router.delete("/:id", verifyToken, verifyAdmin, deleteJob);

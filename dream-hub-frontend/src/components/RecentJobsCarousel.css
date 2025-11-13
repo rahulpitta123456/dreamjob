@@ -1,0 +1,200 @@
+/* -------------------------------------------------
+   RecentJobsCarousel – Fixed Arrow + Button Alignment
+   ------------------------------------------------- */
+
+.carousel-wrapper {
+  padding: 24px;
+  background-color: #f8f9fa;
+}
+
+.carousel-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 24px;
+  color: #2c3e50;
+}
+
+/* Container to control overflow and arrow positioning */
+.carousel-container {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ARROW BUTTONS – PERFECTLY CENTERED */
+.carousel-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.carousel-nav:hover {
+  background: #f5f5f5;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+/* Left & Right positioning */
+.carousel-nav.left {
+  left: -22px; /* 44px width / 2 */
+}
+
+.carousel-nav.right {
+  right: -22px;
+}
+
+/* Icon inside arrow */
+.carousel-nav svg {
+  font-size: 18px;
+  color: #555;
+}
+
+/* CAROUSEL TRACK */
+.carousel-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  padding: 8px 0;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* JOB CARD – FIXED HEIGHT FOR CONSISTENT BUTTON POSITION */
+.job-card {
+  min-width: 280px;
+  max-width: 280px;
+  height: 260px;               /* Fixed height */
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* Pushes button to bottom */
+}
+
+.job-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.12);
+}
+
+/* CARD CONTENT */
+.card-content {
+  padding: 20px;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Header */
+.job-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.job-icon {
+  color: #9c27b0;
+  margin-right: 8px;
+  font-size: 20px;
+}
+
+.job-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #2c3e50;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.company-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #555;
+  margin-bottom: 6px;
+}
+
+.location-row,
+.date-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+  color: #777;
+}
+
+.location-icon,
+.date-icon {
+  font-size: 16px;
+  margin-right: 4px;
+  color: #777;
+}
+
+.skills-container {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  min-height: 28px; /* Prevents layout shift */
+}
+
+.skill-chip {
+  background-color: #e8f5e8;
+  color: #27ae60;
+  font-size: 0.7rem;
+  height: 22px;
+}
+
+.more-skills-chip {
+  background-color: #f0f0f0;
+  font-size: 0.7rem;
+  height: 22px;
+}
+
+/* VIEW JOB BUTTON – FIXED AT BOTTOM */
+.view-job-btn {
+  background-color: #9c27b0;
+  color: white;
+  text-transform: none;
+  font-weight: 600;
+  width: 100%;
+  padding: 10px 0;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  transition: background 0.2s;
+  margin-top: auto; /* Ensures it's always at bottom */
+}
+
+.view-job-btn:hover {
+  background-color: #7b1fa2;
+}
+
+/* SKELETON */
+.skeleton-container {
+  display: flex;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.skeleton-card {
+  width: 280px;
+  height: 260px;
+  border-radius: 12px;
+}

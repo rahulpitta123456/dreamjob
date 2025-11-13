@@ -1,4 +1,4 @@
-import Job from "../models/Job.js";
+import Job from "../models/Job.js"; // ← UNCOMMENT THIS LINE!
 
 // 🟢 Create Job (Admin only)
 export const createJob = async (req, res) => {
@@ -14,7 +14,7 @@ export const createJob = async (req, res) => {
       experienceRequired,
       skills,
       description,
-      postedBy: req.user.email, // from JWT (admin)
+      postedBy: req.user.email,
     });
 
     res.status(201).json({ message: "Job created successfully", job: newJob });
@@ -23,50 +23,79 @@ export const createJob = async (req, res) => {
   }
 };
 
-// 🟡 Update Job (Admin only)
+// 🟡 Update Job
 export const updateJob = async (req, res) => {
   try {
-    const jobId = req.params.id;
-    const updatedJob = await Job.findByIdAndUpdate(jobId, req.body, { new: true });
+    const updatedJob = await Job.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!updatedJob) return res.status(404).json({ message: "Job not found" });
-
-    res.status(200).json({ message: "Job updated successfully", job: updatedJob });
+    res.json({ message: "Job updated", job: updatedJob });
   } catch (error) {
     res.status(500).json({ message: "Error updating job", error: error.message });
   }
 };
 
-// 🔴 Delete Job (Admin only)
+// Delete Job
 export const deleteJob = async (req, res) => {
   try {
-    const jobId = req.params.id;
-    const deletedJob = await Job.findByIdAndDelete(jobId);
+    const deletedJob = await Job.findByIdAndDelete(req.params.id);
     if (!deletedJob) return res.status(404).json({ message: "Job not found" });
-
-    res.status(200).json({ message: "Job deleted successfully" });
+    res.json({ message: "Job deleted" });
   } catch (error) {
     res.status(500).json({ message: "Error deleting job", error: error.message });
   }
 };
 
-// 🔵 Get All Jobs (Public)
+// Get All Jobs
 export const getAllJobs = async (req, res) => {
   try {
     const jobs = await Job.find().sort({ createdAt: -1 });
-    res.status(200).json({ message: "All jobs fetched", jobs });
+    res.json({ message: "All jobs", jobs });
   } catch (error) {
     res.status(500).json({ message: "Error fetching jobs", error: error.message });
   }
 };
 
-// 🟣 Get Single Job by ID (Public)
+// Get Job by ID
 export const getJobById = async (req, res) => {
   try {
     const job = await Job.findById(req.params.id);
     if (!job) return res.status(404).json({ message: "Job not found" });
-
-    res.status(200).json({ message: "Job details fetched", job });
+    res.json({ message: "Job details", job });
   } catch (error) {
     res.status(500).json({ message: "Error fetching job", error: error.message });
+  }
+};
+
+// Get Recent Jobs
+export const getRecentJobs = async (req, res) => {
+  console.log("getRecentJobs called");
+
+  try {
+    const limit = parseInt(req.query.limit) || 8;
+
+    const jobs = await Job.find()
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .select("title company location skills createdAt")
+      .lean();
+
+    console.log(`Found ${jobs.length} recent jobs`);
+
+    const formatted = jobs.map(job => ({
+      id: job._id.toString(),
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      skills: job.skills || [],
+      createdAt: job.createdAt,
+    }));
+
+    res.status(200).json(formatted);
+  } catch (error) {
+    console.error("getRecentJobs ERROR:", error);
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
   }
 };

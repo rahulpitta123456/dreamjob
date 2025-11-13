@@ -1,0 +1,177 @@
+/* -------------------------------------------------
+   OurServices – Exactly 2 Cards Per Row
+   ------------------------------------------------- */
+
+.services-section {
+  padding: 120px 20px;
+  background: #f8f9fa; /* Neutral fallback */
+  opacity: 0;
+  transform: translateY(50px);
+  transition: all 1s ease-out;
+}
+
+.services-section.animate-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.services-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Header */
+.services-header {
+  text-align: center;
+  margin-bottom: 70px;
+}
+
+.services-title {
+  font-size: 3.2rem;
+  font-weight: 800;
+  color: #2c3e50;
+  margin: 0;
+}
+
+.services-subtitle {
+  font-size: 1.3rem;
+  color: #555;
+  margin-top: 16px;
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+  font-weight: 500;
+}
+
+/* Grid – 2 Cards Per Row */
+.services-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  justify-items: center;
+}
+
+/* 2 cards per row on tablet+ */
+@media (min-width: 640px) {
+  .services-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 50px;
+  }
+}
+
+/* Service Card */
+.service-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 24px;
+  padding: 36px 28px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+.service-card.animate-in {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: calc(0.1s * var(--i));
+}
+
+/* Hover */
+.service-card:hover {
+  transform: translateY(-15px) scale(1.05);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(156, 39, 176, 0.3);
+}
+
+/* Icon */
+.card-icon-wrapper {
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 24px;
+  background: #9c27b0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(156, 39, 176, 0.3);
+  transition: all 0.4s ease;
+}
+
+.service-card:hover .card-icon-wrapper {
+  background: white;
+  transform: scale(1.1);
+  box-shadow: 0 8px 25px rgba(156, 39, 176, 0.4);
+}
+
+.card-icon {
+  font-size: 2.5rem;
+  color: white;
+}
+
+.service-card:hover .card-icon {
+  color: #9c27b0;
+}
+
+/* Text */
+.card-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0 0 14px 0;
+  color: #2c3e50;
+}
+
+.card-desc {
+  font-size: 1.05rem;
+  color: #555;
+  margin: 0 0 24px 0;
+  line-height: 1.6;
+}
+
+/* CTA */
+.card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #9c27b0;
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 1.05rem;
+  padding: 12px 28px;
+  background: rgba(156, 39, 176, 0.1);
+  border: 1px solid rgba(156, 39, 176, 0.3);
+  border-radius: 50px;
+  transition: all 0.3s ease;
+}
+
+.card-cta:hover {
+  background: #9c27b0;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(156, 39, 176, 0.3);
+}
+
+.card-cta .arrow {
+  font-size: 1.2rem;
+  transition: transform 0.3s ease;
+}
+
+.card-cta:hover .arrow {
+  transform: translateX(6px);
+}
+
+/* Responsive Fine-Tuning */
+@media (max-width: 640px) {
+  .services-grid {
+    gap: 30px;
+  }
+  .service-card {
+    max-width: 100%;
+    padding: 30px 20px;
+  }
+}
