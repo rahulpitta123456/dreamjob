@@ -3,7 +3,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import StatsAndHeader from "../components/StatsAndHeader";
 import RecentApplications from "../components/RecentApplications";
-import AIRecommendations from "../components/AIRecommendations";
+// import AIRecommendations from "../components/AIRecommendations";
 import "./UserAnalyticsDashboard.css";
 import ProfileJobRecommendations from "../components/ProfileJobRecommendations";
 
