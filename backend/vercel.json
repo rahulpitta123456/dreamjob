@@ -13,12 +13,9 @@
     }
   ],
   "functions": {
-    "index.js": {
-      "memory": 1024,
-      "maxDuration": 30
+    "server.js": {
+      "memory": 2048,
+      "maxDuration": 60
     }
-  },
-  "env": {
-    "NODE_ENV": "production"
   }
 }
