@@ -3,7 +3,7 @@ import mammoth from "mammoth";
 import * as pdfjsLib from "pdfjs-dist";
 
 // Use CDN worker (works on Vercel)
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 
 /**
  * Extract text from PDF or DOCX buffer

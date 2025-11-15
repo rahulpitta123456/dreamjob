@@ -1,19 +1,21 @@
 {
-  "version": 2,
   "builds": [
     {
-      "src": "index.js",
-      "use": "@vercel/node",
-      "config": {
-        "memory": 2048,
-        "maxDuration": 60
-      }
+      "src": "backend/index.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "index.js"
+      "dest": "backend/index.js"
     }
-  ]
+  ],
+  "functions": {
+    "backend/index.js": {
+      "memory": 1024,
+      "maxDuration": 30
+    }
+  },
+  "installCommand": "npm install"
 }
