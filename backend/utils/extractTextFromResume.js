@@ -1,47 +1,82 @@
-// backend/utils/extractTextFromResume.mjs
-import mammoth from "mammoth";
-import * as pdfjsLib from "pdfjs-dist";
+/**
+ * extractTextFromResume.mjs
+ * 
+ * Extracts plain text from PDF and DOCX resume files.
+ * Works perfectly on Vercel Serverless Functions.
+ * 
+ * Dependencies:
+ *   - pdf-parse  → for PDF text extraction (pure JS, no workers needed)
+ *   - mammoth   → for DOCX text extraction
+ * 
+ * Install with:
+ *   npm install pdf-parse mammoth
+ */
 
-// Use CDN worker (works on Vercel)
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+import mammoth from "mammoth";
+import pdfParse from "pdf-parse";
 
 /**
- * Extract text from PDF or DOCX buffer
- * @param {Buffer} buffer
- * @param {string} mimetype
- * @returns {Promise<string>}
+ * Extract text from a resume buffer (PDF or DOCX)
+ * @param {Buffer} buffer - File buffer from upload
+ * @param {string} mimetype - MIME type of the file
+ * @returns {Promise<string>} Extracted plain text
  */
 const extractTextFromResume = async (buffer, mimetype) => {
   try {
-    if (!Buffer.isBuffer(buffer) || buffer.length === 0) return "";
-
-    // PDF
-    if (mimetype === "application/pdf") {
-      const loadingTask = pdfjsLib.getDocument({ data: buffer });
-      const pdf = await loadingTask.promise;
-      let text = "";
-
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        text += content.items.map(item => item.str).join(" ") + "\n";
-      }
-
-      console.log(`[PDF] ${pdf.numPages} pages, ${text.length} chars`);
-      return text.trim();
+    // Validate input
+    if (!Buffer.isBuffer(buffer)) {
+      throw new Error("Input must be a Buffer");
+    }
+    if (buffer.length === 0) {
+      console.warn("Empty file buffer received");
+      return "";
     }
 
-    // DOCX
-    if (mimetype.includes("word") || mimetype.includes("officedocument")) {
+    // Normalize mimetype
+    const type = mimetype?.toLowerCase();
+
+    // ===========================
+    // PDF Handling
+    // ===========================
+    if (type === "application/pdf") {
+      const data = await pdfParse(buffer);
+
+      console.log(
+        `[PDF] Parsed ${data.numpages} page(s), ${data.text.length} character(s)`
+      );
+
+      return data.text.trim();
+    }
+
+    // ===========================
+    // DOCX Handling
+    // ===========================
+    if (
+      type.includes("word") ||
+      type.includes("officedocument") ||
+      type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ) {
       const result = await mammoth.extractRawText({ buffer });
-      console.log(`[DOCX] ${result.value.length} chars`);
+
+      console.log(`[DOCX] Extracted ${result.value.length} character(s)`);
+
+      // Optional: Log warnings from mammoth (e.g. images, complex tables)
+      if (result.messages.length > 0) {
+        console.warn("Mammoth warnings:", result.messages);
+      }
+
       return result.value.trim();
     }
 
+    // ===========================
+    // Unsupported Format
+    // ===========================
+    console.warn(`Unsupported mimetype: ${mimetype}`);
     return "";
-  } catch (err) {
-    console.error("Text extraction failed:", err.message);
-    return "";
+
+  } catch (error) {
+    console.error("Text extraction failed:", error.message);
+    throw error; // Let caller handle or log
   }
 };
 
