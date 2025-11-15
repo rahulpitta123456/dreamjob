@@ -1,21 +1,14 @@
 // backend/utils/extractTextFromResume.js
 import fs from "fs";
 import path from "path";
+import pdf from "pdf-parse";   // Pure Node.js PDF parser
 import mammoth from "mammoth";
-import { fileURLToPath } from "url";
 
-// Import pdfjs-dist main lib
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
-
-// Resolve worker path manually (no ?url)
-const workerPath = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"
-);
-
-// Set worker as file URL
-pdfjsLib.GlobalWorkerOptions.workerSrc = `file://${workerPath}`;
-
+/**
+ * Extract plain text from PDF or DOCX resume
+ * @param {string} filePath - Absolute path to uploaded file
+ * @returns {Promise<string>} - Extracted text
+ */
 const extractTextFromResume = async (filePath) => {
   try {
     console.log("Reading file:", filePath);
@@ -26,26 +19,16 @@ const extractTextFromResume = async (filePath) => {
 
     const ext = path.extname(filePath).toLowerCase();
 
-    // === PDF: Extract text directly ===
+    // === PDF: Use pdf-parse (no DOM, no worker) ===
     if (ext === ".pdf") {
-      const data = new Uint8Array(fs.readFileSync(filePath));
-      const pdf = await pdfjsLib.getDocument({ data }).promise;
-      let text = "";
-
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        content.items.forEach(item => {
-          text += item.str + " ";
-        });
-      }
-
-      const result = text.trim();
-      console.log(`PDF extracted: ${pdf.numPages} page(s), ${result.length} chars`);
-      return result;
+      const dataBuffer = fs.readFileSync(filePath);
+      const data = await pdf(dataBuffer);
+      const text = data.text.trim();
+      console.log(`PDF extracted: ${data.numpages} page(s), ${text.length} chars`);
+      return text;
     }
 
-    // === DOCX: Extract using mammoth ===
+    // === DOCX: Use mammoth ===
     if (ext === ".docx") {
       const result = await mammoth.extractRawText({ path: filePath });
       const text = result.value.trim();
@@ -53,7 +36,7 @@ const extractTextFromResume = async (filePath) => {
       return text;
     }
 
-    throw new Error("Only .pdf and .docx supported");
+    throw new Error("Only .pdf and .docx files are supported");
 
   } catch (err) {
     console.error("Extraction failed:", err.message);
