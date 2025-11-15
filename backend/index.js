@@ -17,18 +17,33 @@ dotenv.config();
 const app = express();
 
 /* -------------------------------------------------
-   1. Global middleware
+   1. CORS – ALLOW ALL ORIGINS (including credentials)
+   ------------------------------------------------- */
+app.use(
+  cors({
+    origin: true,           // Reflects request origin (allows any)
+    credentials: true,      // Allow cookies, Authorization headers
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  })
+);
+
+// **Critical**: Handle preflight for ALL routes
+app.options("*", cors());
+
+/* -------------------------------------------------
+   2. Global middleware
    ------------------------------------------------- */
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
-app.use(cors({ origin: "*" }));
 app.use(cookieParser());
 app.use(morgan("dev"));
 
 /* -------------------------------------------------
-   2. Lazy MongoDB connection
+   3. Lazy MongoDB connection
    ------------------------------------------------- */
 let isConnected = false;
+
 const connectDB = async () => {
   if (isConnected) return;
   try {
@@ -45,14 +60,15 @@ const connectDB = async () => {
 };
 
 /* -------------------------------------------------
-   3. Wrap all routes with DB connection
+   4. Wrap all routes with DB connection
    ------------------------------------------------- */
 const withDB = (router) => async (req, res, next) => {
   try {
     await connectDB();
     router(req, res, next);
   } catch (err) {
-    res.status(500).json({ message: "Database unavailable" });
+    console.error("DB error:", err.message);
+    res.status(500).json({ message: "Database unavailable. Try again later." });
   }
 };
 
@@ -63,7 +79,7 @@ app.use("/api/applications", withDB(applicationRoutes));
 app.use("/api/dashboard", withDB(dashboardRoutes));
 
 /* -------------------------------------------------
-   4. Health check & root
+   5. Health check
    ------------------------------------------------- */
 app.get("/api/health", async (req, res) => {
   try {
@@ -73,12 +89,16 @@ app.get("/api/health", async (req, res) => {
       db: "connected",
       time: new Date().toISOString(),
       region: "IN",
+      uptime: process.uptime().toFixed(2) + "s",
     });
   } catch {
     res.status(500).json({ status: "ERROR", db: "failed" });
   }
 });
 
+/* -------------------------------------------------
+   6. Root route
+   ------------------------------------------------- */
 app.get("/", (req, res) => {
   const now = new Date().toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -86,10 +106,33 @@ app.get("/", (req, res) => {
     minute: "2-digit",
     hour12: true,
   });
-  res.send(`Job Portal API is LIVE on Vercel! (India Time: ${now}, Nov 15, 2025)`);
+  res.send(
+    `<pre style="font-family: monospace; padding: 20px; background:#f4f4f4;">
+Job Portal API is LIVE on Vercel!
+India Time: ${now} | Nov 15, 2025
+CORS: <strong>ALL ORIGINS ALLOWED</strong>
+</pre>`
+  );
 });
 
 /* -------------------------------------------------
-   5. Export for Vercel (no app.listen!)
+   7. Global error handler
+   ------------------------------------------------- */
+app.use((err, req, res, next) => {
+  console.error("Error:", err.message);
+  res.status(err.status || 500).json({
+    message: err.message || "Server Error",
+  });
+});
+
+/* -------------------------------------------------
+   8. 404 handler
+   ------------------------------------------------- */
+app.use("*", (req, res) => {
+  res.status(404).json({ message: "Route not found" });
+});
+
+/* -------------------------------------------------
+   9. Export for Vercel
    ------------------------------------------------- */
 export default app;
