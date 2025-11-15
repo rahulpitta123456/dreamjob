@@ -1,6 +1,6 @@
 // backend/utils/extractTextFromResume.js
 import mammoth from "mammoth";
-import pdfParse from "pdf-parse";
+import { PDFParse } from "pdf-parse";
 
 /**
  * Extract text from PDF or DOCX buffer
@@ -14,11 +14,12 @@ const extractTextFromResume = async (buffer, mimetype) => {
       throw new Error("Invalid or empty file buffer");
     }
 
-    // --- PDF ---
+    // --- PDF (v2 API) ---
     if (mimetype === "application/pdf") {
-      const data = await pdfParse(buffer);
-      const text = data.text.trim();
-      console.log(`PDF extracted: ${data.numpages} pages, ${text.length} chars`);
+      const parser = new PDFParse({ buffer });
+      const result = await parser.getText();
+      const text = result.text.trim();
+      console.log(`PDF extracted: ${result.numPages} pages, ${text.length} chars`);
       return text;
     }
 
