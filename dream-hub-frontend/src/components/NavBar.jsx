@@ -20,9 +20,10 @@ const NavBar = () => {
         <span onClick={() => navigate("/")}>Home</span>
         <span onClick={() => navigate("/jobs")}>View Jobs</span>
         <span onClick={() => navigate("/clients")}>Company Clients</span>
-        <span onClick={() => navigate("/services")}>Our Services</span>
+        <span onClick={() => navigate("/allservices")}>Our Services</span>
         <span onClick={() => navigate("/about")}>About Us</span>
         <span onClick={() => navigate("/contact")}>Contact Us</span>
+        <span onClick={()=>navigate("/user-analytics")}>user analytics</span>
 
         {token ? (
           <>

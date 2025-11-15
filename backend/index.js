@@ -13,6 +13,7 @@ import authRoutes from "./routes/authRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import forgotRoutes from "./routes/forgotPasswordRoutes.js";
 
 dotenv.config();
 
@@ -40,7 +41,7 @@ app.use("/uploads", express.static(uploadDir));
 
 // MongoDB
 mongoose
-  .connect(process.env.MONGO_URI)
+  .connect(process.env.MONGO_URI)  
   .then(() => console.log("MongoDB Connected Successfully"))
   .catch((err) => {
     console.error("MongoDB Failed:", err.message);
@@ -49,6 +50,8 @@ mongoose
 
 // Routes
 app.use("/api/auth", authRoutes);
+
+app.use("/api/pass", forgotRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/applications", applicationRoutes);
 app.use("/api/dashboard", dashboardRoutes);

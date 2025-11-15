@@ -22,6 +22,10 @@ import Analytics from "./pages/Admin/Analytics";
 import MyApplications from "./pages/MyApplication";
 import OurServices from "./pages/OurServices";
 import Footer from "./pages/Footer";
+import UserAnalyticsDashboard from "./pages/UserAnalyticsDashboard";
+import ForgotPassword from "./pages/ForgotPassword";
+import VerifyOtp from "./pages/VerifyOtp";
+import ResetPassword from "./pages/ResetPassword";
 
 const App = () => {
   const { role,token } = useContext(AuthContext);
@@ -36,11 +40,15 @@ const App = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/jobs" element={<JobsNow />}/>
         <Route path="/clients" element={<OurClients />}/>
-        <Route path="/services" element={<OurServices />}/>
+        <Route path="/allservices" element={<OurServices />}/>
         <Route path="/about" element={<AboutUs />}/>
         <Route path="/contact" element={<ContactUs />}/>
         <Route path="/apply/:jobId" element={<ApplyForm />} />
         <Route path="/my-applications" element={<MyApplications />}/>
+        <Route path="/user-analytics" element={<UserAnalyticsDashboard />}/>
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+  <Route path="/verify-otp" element={<VerifyOtp />} />
+  <Route path="/reset-password" element={<ResetPassword />} />
 
 
 

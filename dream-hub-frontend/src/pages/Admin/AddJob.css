@@ -1,0 +1,99 @@
+/* Container */
+.addjob-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  background: #f4f7fb;
+  min-height: 100vh;
+}
+
+/* Card */
+.addjob-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 30px;
+  background: #ffffff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  animation: fadeIn 0.4s ease-in-out;
+}
+
+/* Title */
+.addjob-title {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #333;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+/* Form */
+.addjob-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.addjob-form label {
+  font-weight: 600;
+  color: #444;
+}
+
+/* Inputs */
+.addjob-form input,
+.addjob-form select,
+.addjob-form textarea {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+  outline: none;
+  transition: 0.2s border;
+}
+
+.addjob-form input:focus,
+.addjob-form select:focus,
+.addjob-form textarea:focus {
+  border-color: #007bff;
+}
+
+/* Button */
+.addjob-submit-btn {
+  padding: 14px;
+  margin-top: 10px;
+  background: #007bff;
+  border: none;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.2s ease-in-out;
+}
+
+.addjob-submit-btn:hover {
+  background: #0056d6;
+}
+
+/* Animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile Responsive */
+@media (max-width: 480px) {
+  .addjob-card {
+    padding: 20px;
+  }
+  .addjob-title {
+    font-size: 22px;
+  }
+}

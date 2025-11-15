@@ -225,3 +225,57 @@
     font-size: 1.9rem;
   }
 }
+.job-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 0.95rem;
+}
+
+.job-item {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 10px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.job-item strong {
+  display: block;
+  color: #a0d8f1;
+  font-size: 0.8rem;
+  margin-bottom: 4px;
+}
+
+.job-skills {
+  margin: 16px 0;
+}
+
+.skills-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.skill-tag {
+  background: #4ade80;
+  color: white;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.job-desc {
+  margin: 16px 0;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.job-posted {
+  display: block;
+  margin-top: 20px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.8rem;
+}

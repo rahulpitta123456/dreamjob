@@ -1,19 +1,18 @@
-// src/pages/ViewJobs.jsx
 import React, { useEffect, useState, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
+import "./ViewJob.css";
 
 const ViewJobs = () => {
   const { api, role, token } = useContext(AuthContext);
   const [jobs, setJobs] = useState([]);
   const navigate = useNavigate();
 
-  // ✅ Fetch all jobs
   useEffect(() => {
     const fetchJobs = async () => {
       try {
         const res = await api.get("/jobs");
-        setJobs(res.data.jobs);
+        setJobs(res.data.jobs || []);
       } catch (err) {
         console.error("Error fetching jobs:", err);
       }
@@ -21,7 +20,6 @@ const ViewJobs = () => {
     fetchJobs();
   }, [api]);
 
-  // 🗑️ Delete job (admin only)
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this job?")) return;
 
@@ -31,42 +29,56 @@ const ViewJobs = () => {
       });
 
       alert("Job deleted successfully!");
-      // ✅ Refresh job list after deletion
-      setJobs((prevJobs) => prevJobs.filter((job) => job._id !== id));
+      setJobs((prev) => prev.filter((job) => job._id !== id));
     } catch (err) {
-      console.error("Error deleting job:", err);
+      console.error("Delete error:", err);
       alert("Failed to delete job");
     }
   };
 
   return (
-    <div className="view-jobs-container">
-      <h2>All Job Listings</h2>
-      <div className="job-list">
+    <div className="jobs-wrapper">
+      <h2 className="jobs-heading">Available Job Listings</h2>
+
+      <div className="jobs-grid">
         {jobs.length === 0 ? (
-          <p>No jobs found.</p>
+          <div className="no-data">No jobs found.</div>
         ) : (
           jobs.map((job) => (
-            <div key={job._id} className="job-card">
-              <h3>{job.title}</h3>
-              <p><strong>Company:</strong> {job.company}</p>
-              <p><strong>Location:</strong> {job.location}</p>
-              <p><strong>Type:</strong> {job.employmentType}</p>
-              <p><strong>Posted:</strong> {new Date(job.createdAt).toLocaleDateString()}</p>
+            <div className="job-card" key={job._id}>
+              <div className="job-header">
+                <h3>{job.title}</h3>
+                <span className="job-type">{job.employmentType}</span>
+              </div>
+
+              <div className="job-body">
+                <p>
+                  <strong>Company:</strong> {job.company}
+                </p>
+                <p>
+                  <strong>Location:</strong> {job.location}
+                </p>
+                <p>
+                  <strong>Posted:</strong>{" "}
+                  {new Date(job.createdAt).toLocaleDateString()}
+                </p>
+              </div>
 
               {role === "admin" && (
-                <div className="admin-actions">
-                  <Link to={`/edit-job/${job._id}`} className="edit-btn">
+                <div className="job-actions">
+                  <Link to={`/edit-job/${job._id}`} className="btn edit-btn">
                     Edit
                   </Link>
+
                   <button
-                    className="delete-btn"
+                    className="btn delete-btn"
                     onClick={() => handleDelete(job._id)}
                   >
                     Delete
                   </button>
+
                   <button
-                    className="view-app-btn"
+                    className="btn view-btn"
                     onClick={() => navigate(`/admin/applications/${job._id}`)}
                   >
                     View Applications

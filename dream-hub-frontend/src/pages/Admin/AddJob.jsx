@@ -1,7 +1,7 @@
 import React, { useState, useContext } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
-
+import './AddJob.css'
 const AddJob = () => {
   const { api, token } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -35,81 +35,50 @@ const AddJob = () => {
       });
 
       alert("✅ Job added successfully!");
-      navigate("/view-jobs");
+      navigate("/admin/view-jobs");
     } catch (err) {
       alert(err.response?.data?.message || "Error adding job");
     }
   };
 
   return (
-    <div style={{ maxWidth: "600px", margin: "30px auto" }}>
-      <h2>Add New Job</h2>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          name="title"
-          placeholder="Job Title"
-          value={jobData.title}
-          onChange={handleChange}
-          required
-        />
-        <input
-          type="text"
-          name="company"
-          placeholder="Company"
-          value={jobData.company}
-          onChange={handleChange}
-          required
-        />
-        <input
-          type="text"
-          name="location"
-          placeholder="Location"
-          value={jobData.location}
-          onChange={handleChange}
-          required
-        />
-        <select
-          name="employmentType"
-          value={jobData.employmentType}
-          onChange={handleChange}
-          required
-        >
-          <option>Full-time</option>
-          <option>Part-time</option>
-          <option>Internship</option>
-          <option>Contract</option>
-        </select>
-        <input
-          type="text"
-          name="salaryRange"
-          placeholder="Salary Range"
-          value={jobData.salaryRange}
-          onChange={handleChange}
-        />
-        <input
-          type="text"
-          name="experienceRequired"
-          placeholder="Experience Required"
-          value={jobData.experienceRequired}
-          onChange={handleChange}
-        />
-        <input
-          type="text"
-          name="skills"
-          placeholder="Skills (comma separated)"
-          value={jobData.skills}
-          onChange={handleChange}
-        />
-        <textarea
-          name="description"
-          placeholder="Job Description"
-          value={jobData.description}
-          onChange={handleChange}
-          required
-        />
-        <button type="submit">Add Job</button>
-      </form>
+    <div className="addjob-container">
+      <div className="addjob-card">
+        <h2 className="addjob-title">Add New Job</h2>
+
+        <form onSubmit={handleSubmit} className="addjob-form">
+          <label>Job Title</label>
+          <input type="text" name="title" value={jobData.title} onChange={handleChange} required />
+
+          <label>Company</label>
+          <input type="text" name="company" value={jobData.company} onChange={handleChange} required />
+
+          <label>Location</label>
+          <input type="text" name="location" value={jobData.location} onChange={handleChange} required />
+
+          <label>Employment Type</label>
+          <select name="employmentType" value={jobData.employmentType} onChange={handleChange}>
+            <option>Full-time</option>
+            <option>Part-time</option>
+            <option>Internship</option>
+            <option>Contract</option>
+          </select>
+
+          <label>Salary Range</label>
+          <input type="text" name="salaryRange" value={jobData.salaryRange} onChange={handleChange} />
+
+          <label>Experience Required</label>
+          <input type="text" name="experienceRequired" value={jobData.experienceRequired} onChange={handleChange} />
+
+          <label>Skills (comma separated)</label>
+          <input type="text" name="skills" value={jobData.skills} onChange={handleChange} />
+
+          <label>Job Description</label>
+          <textarea name="description" rows="4" value={jobData.description} onChange={handleChange} required />
+
+          <button type="submit" className="addjob-submit-btn">Add Job</button>
+        </form>
+      </div>
     </div>
   );
 };

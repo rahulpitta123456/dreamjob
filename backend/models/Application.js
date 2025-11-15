@@ -17,10 +17,14 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    publicId: {
+      type: String,
+      required: true,
+    },
     resumeText: {
       type: String,
       required: true,
-      maxlength: 50000, // Prevent huge resumes
+      maxlength: 50000,
     },
     skills: {
       type: [String],
@@ -37,29 +41,16 @@ const applicationSchema = new mongoose.Schema(
     },
     appliedAt: { type: Date, default: Date.now },
 
-    // AI FIELDS (MATCH GEMINI OUTPUT)
     resumeScore: {
       type: Number,
       min: 0,
       max: 100,
       default: null,
     },
-    aiFeedback: {
-      type: String,
-      default: "",
-    },
-    aiStrengths: {
-      type: [String],
-      default: [],
-    },
-    aiGaps: {
-      type: [String],
-      default: [],
-    },
-    aiRecommendation: {
-      type: String,
-      default: "",
-    },
+    aiFeedback: { type: String, default: "" },
+    aiStrengths: { type: [String], default: [] },
+    aiGaps: { type: [String], default: [] },
+    aiRecommendation: { type: String, default: "" },
   },
   {
     timestamps: true,
@@ -68,7 +59,6 @@ const applicationSchema = new mongoose.Schema(
   }
 );
 
-// Index for fast admin queries
 applicationSchema.index({ job: 1, status: 1 });
 applicationSchema.index({ resumeScore: -1 });
 applicationSchema.index({ user: 1, appliedAt: -1 });

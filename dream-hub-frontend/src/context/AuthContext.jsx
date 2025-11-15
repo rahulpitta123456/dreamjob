@@ -15,70 +15,54 @@ export const AuthProvider = ({ children }) => {
 
   const api = axios.create({ baseURL: API_URL });
 
-  // Attach token to every request
+  // Attach token
   api.interceptors.request.use((config) => {
     const savedToken = localStorage.getItem("token");
-    if (savedToken) {
-      config.headers.Authorization = `Bearer ${savedToken}`;
-    }
+    if (savedToken) config.headers.Authorization = `Bearer ${savedToken}`;
     return config;
   });
 
-  // Save auth data
-  const saveAuthData = (newToken, userData) => {
-    localStorage.setItem("token", newToken);
+  const saveAuthData = (token, userData) => {
+    localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(userData));
     localStorage.setItem("role", userData.role || "user");
-    setToken(newToken);
+
+    setToken(token);
     setUser(userData);
     setRole(userData.role || "user");
   };
 
-  // Logout
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("role");
-    setToken(null);
-    setUser(null);
-    setRole(null);
-  };
-
   // Register
-  const register = async (userData) => {
-    try {
-      const response = await api.post("/auth/register", userData);
-      return response.data;
-    } catch (err) {
-      throw err.response?.data || err;
-    }
+  const register = async (data) => {
+    const res = await api.post("/auth/register", data);
+    return res.data;
   };
 
   // Login (user)
   const login = async (credentials) => {
-    try {
-      const response = await api.post("/auth/login", credentials);
-      const { token, user } = response.data;
-      saveAuthData(token, user);
-      return response.data;
-    } catch (err) {
-      throw err.response?.data || err;
+    const res = await api.post("/auth/login", credentials);
+
+    if (!res.data.token || !res.data.user) {
+      throw new Error("Invalid response from server");
     }
+
+    saveAuthData(res.data.token, res.data.user);
+    return res.data;
   };
 
   // Admin Login
   const adminLogin = async (credentials) => {
-    try {
-      const response = await api.post("/auth/admin/login", credentials); // ← FIXED: added "/"
-      const { token, admin } = response.data;
-      saveAuthData(token, admin);
-      return response.data;
-    } catch (err) {
-      throw err.response?.data || err;
+    const res = await api.post("/auth/admin/login", credentials);
+
+    if (!res.data.token || !res.data.admin) {
+      throw new Error("Invalid admin response");
     }
+
+    saveAuthData(res.data.token, res.data.admin);
+    return res.data;
   };
 
-  // Auto-load user profile on mount if token exists
+  // Auto-login
   useEffect(() => {
     if (token && !user) {
       api
@@ -89,20 +73,24 @@ export const AuthProvider = ({ children }) => {
           localStorage.setItem("user", JSON.stringify(res.data));
           localStorage.setItem("role", res.data.role);
         })
-        .catch((err) => {
-          console.error("Auto-login failed:", err);
-          logout();
-        });
+        .catch(() => logout());
     }
-  }, [token, api]); // ← FIXED: added `api` to deps
+  }, [token]);
+
+  const logout = () => {
+    localStorage.clear();
+    setToken(null);
+    setUser(null);
+    setRole(null);
+  };
 
   return (
     <AuthContext.Provider
       value={{
         api,
-        token,
         user,
         role,
+        token,
         login,
         register,
         adminLogin,

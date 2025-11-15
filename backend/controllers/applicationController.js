@@ -20,33 +20,31 @@ import Job from "../models/Job.js";
 // import Job from "../models/Job.js";
 
 export const applyForJob = async (req, res) => {
+  let uploaded = null; // <-- Declare here
+
   try {
     const userId = req.user.id;
     const jobId = req.params.jobId;
 
-    // 1. Check if job exists
+    // 1. Check job
     const job = await Job.findById(jobId);
     if (!job) return res.status(404).json({ message: "Job not found" });
 
-    // 2. Check if user exists
+    // 2. Check user
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    // 3. CHECK FOR DUPLICATE APPLICATION
-    const existingApplication = await Application.findOne({
-      user: userId,
-      job: jobId,
-    });
-
-    if (existingApplication) {
+    // 3. Check duplicate
+    const existing = await Application.findOne({ user: userId, job: jobId });
+    if (existing) {
       return res.status(400).json({
-        message: "You have already applied to this job",
-        applicationId: existingApplication._id,
-        status: existingApplication.status,
+        message: "Already applied",
+        applicationId: existing._id,
+        status: existing.status,
       });
     }
 
-    // 4. Validate resume
+    // 4. Validate file
     if (!req.file) return res.status(400).json({ message: "Resume required" });
 
     const filePath = req.file.path;
@@ -56,44 +54,40 @@ export const applyForJob = async (req, res) => {
       return res.status(400).json({ message: "Only PDF/DOCX allowed" });
     }
 
+    // 5. Extract text
     const resumeText = await extractTextFromResume(filePath);
-    if (!resumeText) {
+    if (!resumeText || resumeText.length < 50) {
       fs.unlinkSync(filePath);
-      return res.status(400).json({ message: "Failed to read resume" });
+      return res.status(400).json({ message: "Resume unreadable" });
     }
 
-    // 5. Upload to Cloudinary
-    const uploaded = await cloudinary.uploader.upload(filePath, {
+    // 6. UPLOAD TO CLOUDINARY (THIS WAS MISSING!)
+    uploaded = await cloudinary.uploader.upload(filePath, {
       folder: "resumes",
-      resource_type: "auto",
+      resource_type: "raw",
       public_id: `${userId}-${jobId}-${Date.now()}`,
     });
 
+    // Clean up local file
     fs.unlinkSync(filePath);
 
-    // 6. Extract skills
-    const skills = req.body.skills
-      ? req.body.skills.split(",").map(s => s.trim()).filter(Boolean)
-      : user.skills || [];
+    // 7. Token limit
+    const maxChars = 4000 * 4;
+    const resumeTextForAI = resumeText.length > maxChars
+      ? resumeText.substring(0, maxChars) + " ..."
+      : resumeText;
 
-    // 7. Truncate resume for AI
-    let resumeTextForAI = resumeText;
-    const words = resumeTextForAI.split(/\s+/);
-    if (words.length > 1000) {
-      resumeTextForAI = words.slice(0, 1000).join(" ") + " ...";
-    }
+    const actualTokens = Math.ceil(resumeTextForAI.length / 4);
 
-    // 8. AI Analysis
+    // 8. AI Prompt
     const aiPrompt = `
-You are a JSON API. Return ONLY valid JSON. No thinking.
-
 JOB: ${job.title}
-REQUIRED_SKILLS: ${job.skills?.join(", ") || "None"}
-RESUME_TEXT: ${resumeTextForAI}
+REQUIRED SKILLS: ${job.skills?.join(", ") || "None"}
+RESUME TEXT (${actualTokens} tokens): ${resumeTextForAI}
 
-OUTPUT:
+Return ONLY valid JSON:
 {
-  "matchScore": 85,
+  "matchScore": 88,
   "strengths": ["React", "Node.js"],
   "gaps": ["AWS"],
   "recommendation": "Strong candidate"
@@ -109,7 +103,6 @@ OUTPUT:
         const start = jsonStr.indexOf("{");
         const end = jsonStr.lastIndexOf("}") + 1;
         if (start === -1 || end === 0) throw new Error("No JSON");
-
         jsonStr = jsonStr.substring(start, end);
         const parsed = JSON.parse(jsonStr);
 
@@ -117,7 +110,7 @@ OUTPUT:
           matchScore: Math.min(100, Math.max(0, Number(parsed.matchScore) || 0)),
           strengths: Array.isArray(parsed.strengths) ? parsed.strengths.slice(0, 5) : [],
           gaps: Array.isArray(parsed.gaps) ? parsed.gaps.slice(0, 5) : [],
-          recommendation: String(parsed.recommendation || "No recommendation").substring(0, 100),
+          recommendation: String(parsed.recommendation || "").substring(0, 150),
         };
       } catch (e) {
         console.warn("AI JSON parse failed:", e.message);
@@ -125,11 +118,30 @@ OUTPUT:
       }
     }
 
-    // 9. Create Application
+    // 9. Fallback: Keyword match
+    if (ai.matchScore === 0) {
+      const jobSkills = (job.skills || []).map(s => s.toLowerCase());
+      const resumeLower = resumeText.toLowerCase();
+      const matched = jobSkills.filter(skill => {
+        const regex = new RegExp(`\\b${skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+        return regex.test(resumeLower);
+      });
+      ai.matchScore = jobSkills.length > 0 ? Math.round((matched.length / jobSkills.length) * 100) : 50;
+      ai.strengths = matched;
+      ai.recommendation = `Keyword match: ${ai.matchScore}%`;
+    }
+
+    // 10. Skills from form or user
+    const skills = req.body.skills
+      ? req.body.skills.split(",").map(s => s.trim()).filter(Boolean)
+      : user.skills || [];
+
+    // 11. Create Application
     const application = await Application.create({
       user: userId,
       job: jobId,
-      resumeUrl: uploaded.secure_url,
+      resumeUrl: uploaded.secure_url,     // Now defined
+      publicId: uploaded.public_id,       // For download
       resumeText,
       skills,
       coverLetter: req.body.coverLetter || "",
@@ -143,7 +155,7 @@ OUTPUT:
     });
 
     return res.status(201).json({
-      message: "Application submitted with AI review",
+      message: "Applied with AI review",
       application: {
         id: application._id,
         job: { title: job.title, company: job.company },
@@ -217,7 +229,15 @@ export const updateApplicationStatus = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    const validStatuses = ["Applied", "Reviewed", "Shortlisted", "Rejected"];
+    // Must match the enum in the Application schema
+    const validStatuses = [
+      "Applied",
+      "Reviewed",
+      "Shortlisted",
+      "Accepted",
+      "Rejected",
+    ];
+
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ message: "Invalid status" });
     }
@@ -225,22 +245,30 @@ export const updateApplicationStatus = async (req, res) => {
     const application = await Application.findByIdAndUpdate(
       id,
       { status },
-      { new: true }
+      { new: true, runValidators: true }
     )
       .populate("user", "fullName email")
-      .populate("job", "title company");
+      .populate("job", "title company location");
 
     if (!application) {
       return res.status(404).json({ message: "Application not found" });
     }
 
     return res.status(200).json({
-      message: "Status updated",
+      message: "Status updated successfully",
       application: {
         _id: application._id,
         status: application.status,
-        user: { fullName: application.user.fullName, email: application.user.email },
-        job: { title: application.job.title, company: application.job.company },
+        user: {
+          fullName: application.user.fullName,
+          email: application.user.email,
+        },
+        job: {
+          title: application.job.title,
+          company: application.job.company,
+          location: application.job.location,
+        },
+        appliedAt: application.appliedAt,
       },
     });
   } catch (error) {

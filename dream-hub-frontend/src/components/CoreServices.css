@@ -1,0 +1,143 @@
+/* -------------------------------------------------
+   CoreServices – 2 Cards Per Row, Fixed Width
+   ------------------------------------------------- */
+
+.core-services-wrapper {
+  padding: 120px 20px;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  min-height: 80vh;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.core-services-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* Header */
+.core-header {
+  margin-bottom: 70px;
+}
+
+.core-title {
+  font-size: 3rem;
+  font-weight: 900;
+  color: #1e293b;
+  margin: 0 0 16px 0;
+  line-height: 1.1;
+}
+
+.core-subtitle {
+  font-size: 1.2rem;
+  color: #64748b;
+  margin: 0;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  font-weight: 500;
+}
+
+/* Grid – 2 Cards Per Row */
+.core-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  justify-items: center;
+  margin-top: 50px;
+}
+
+/* Tablet & Desktop: 2 per row */
+@media (min-width: 768px) {
+  .core-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 50px;
+  }
+}
+
+/* Card – Fixed Width, Not 100% */
+.core-card {
+  background: white;
+  border-radius: 20px;
+  padding: 36px 28px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e2e8f0;
+  transition: all 0.4s ease;
+  width: 100%;
+  max-width: 460px;           /* ← Fixes full-width */
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.core-card:hover {
+  transform: translateY(-12px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+  border-color: #cbd5e1;
+}
+
+/* Icon */
+.core-icon {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 2.1rem;
+  font-weight: bold;
+  margin-bottom: 24px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  transition: transform 0.3s ease;
+}
+
+.core-card:hover .core-icon {
+  transform: scale(1.1);
+}
+
+/* Text */
+.core-card-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 12px 0;
+}
+
+.core-card-desc {
+  font-size: 1rem;
+  color: #64748b;
+  line-height: 1.6;
+  margin: 0;
+  flex-grow: 1;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .core-title {
+    font-size: 2.4rem;
+  }
+  .core-card {
+    padding: 28px 20px;
+    max-width: 100%;
+    min-height: 220px;
+  }
+  .core-icon {
+    width: 68px;
+    height: 68px;
+    font-size: 1.9rem;
+  }
+}
+
+/* Force visibility & layout */
+.core-services-wrapper * {
+  box-sizing: border-box;
+  visibility: visible !important;
+}

@@ -14,6 +14,7 @@ const Login = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
+    // console.log(formData);
   };
 
   const handleSubmit = async (e) => {
@@ -21,7 +22,7 @@ const Login = () => {
     try {
       const data = await login(formData);
       alert(data.message || "Login successful!");
-      navigate("/"); // redirect after login
+      navigate("/");
     } catch (err) {
       alert(err.response?.data?.message || "Login failed");
     }
@@ -94,6 +95,12 @@ const Login = () => {
           Login
         </button>
       </form>
+
+      <p style={{ textAlign: "center", marginTop: "10px" }}>
+        <a href="/forgot-password" style={{ color: "#007bff" }}>
+          Forgot Password?
+        </a>
+      </p>
 
       <p style={{ textAlign: "center", marginTop: "15px" }}>
         Don’t have an account?{" "}

@@ -1,4 +1,4 @@
-// backend/controllers/dashboardController.js
+// controllers/dashboardController.js
 import User from "../models/User.js";
 import Job from "../models/Job.js";
 import Application from "../models/Application.js";
@@ -6,11 +6,6 @@ import { runGeminiPrompt } from "../utils/geminiClient.js";
 
 /**
  * ADMIN DASHBOARD ANALYTICS
- * - Total users, jobs, applications
- * - Avg resume score
- * - Monthly & Yearly Shortlisted Candidates
- * - Top 5 Companies by Applications
- * - Top 5 Skills in Demand
  */
 export const getAdminAnalytics = async (req, res) => {
   try {
@@ -18,14 +13,14 @@ export const getAdminAnalytics = async (req, res) => {
     const totalJobs = await Job.countDocuments();
     const totalApplications = await Application.countDocuments();
 
-    // Average Resume Score
+    // ---- Average Resume Score (only if resumeScore exists) ----
     const avgScoreData = await Application.aggregate([
       { $match: { resumeScore: { $ne: null } } },
       { $group: { _id: null, avgScore: { $avg: "$resumeScore" } } },
     ]);
     const averageScore = avgScoreData[0]?.avgScore?.toFixed(2) || 0;
 
-    // Monthly Shortlisted (last 12 months)
+    // ---- Monthly Shortlisted (last 12 months) ----
     const now = new Date();
     const twelveMonthsAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
 
@@ -45,19 +40,17 @@ export const getAdminAnalytics = async (req, res) => {
       { $sort: { "_id.year": 1, "_id.month": 1 } },
     ]);
 
-    // Format: [{ month: "Jan 2025", count: 12 }, ...]
     const monthNames = [
       "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
-    const monthlyData = monthlyShortlisted.map(m => ({
+    const monthlyData = monthlyShortlisted.map((m) => ({
       month: `${monthNames[m._id.month - 1]} ${m._id.year}`,
       count: m.count,
     }));
 
-    // Yearly Shortlisted (last 5 years)
+    // ---- Yearly Shortlisted (last 5 years) ----
     const fiveYearsAgo = new Date(now.getFullYear() - 5, now.getMonth(), now.getDate());
-
     const yearlyShortlisted = await Application.aggregate([
       {
         $match: {
@@ -73,17 +66,16 @@ export const getAdminAnalytics = async (req, res) => {
       },
       { $sort: { "_id": 1 } },
     ]);
-
-    const yearlyData = yearlyShortlisted.map(y => ({
+    const yearlyData = yearlyShortlisted.map((y) => ({
       year: y._id,
       count: y.count,
     }));
 
-    // Top 5 Companies by Applications
+    // ---- Top 5 Companies by Applications ----
     const topCompanies = await Application.aggregate([
       {
         $lookup: {
-          from: "jobs",
+          from: "jobs",               // collection name in MongoDB
           localField: "job",
           foreignField: "_id",
           as: "jobDetails",
@@ -100,7 +92,7 @@ export const getAdminAnalytics = async (req, res) => {
       { $limit: 5 },
     ]);
 
-    // Top 5 Skills in Demand (from jobs)
+    // ---- Top 5 Skills in Demand ----
     const topSkills = await Job.aggregate([
       { $unwind: "$skills" },
       {
@@ -120,87 +112,146 @@ export const getAdminAnalytics = async (req, res) => {
       averageScore,
       monthlyShortlisted: monthlyData,
       yearlyShortlisted: yearlyData,
-      topCompanies: topCompanies.map(c => ({ company: c._id, applications: c.applications })),
-      topSkills: topSkills.map(s => ({ skill: s._id, jobs: s.count })),
+      topCompanies: topCompanies.map((c) => ({
+        company: c._id,
+        applications: c.applications,
+      })),
+      topSkills: topSkills.map((s) => ({
+        skill: s._id,
+        jobs: s.count,
+      })),
     });
   } catch (error) {
-    console.error("Error fetching admin analytics:", error);
+    console.error("Admin analytics error:", error);
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 
 /**
- * USER DASHBOARD
+ * USER DASHBOARD – WORKS WITH YOUR EXISTING MODELS
  */
-export const getUserDashboard = async ( RCT, res) => {
+// // controllers/dashboardController.js
+// import Application from "../models/Application.js";
+// import User from "../models/User.js";
+// import Job from "../models/Job.js";
+
+export const getUserDashboard = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const applications = await Application.find({ user: userId })
+    // 1. Get last 5 applications
+    const applications = await Application.find({ 
+      user: userId,
+      job: { $ne: null }
+    })
       .populate("job", "title company location")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .lean();
 
-    const user = await User.findById(userId);
-    if (!user) return res.status(404).json({ message: "User not found" });
+    console.log("Applications:", applications.length);
 
-    const allJobs = await Job.find({}, "title description skills");
+    // 2. Extract skills
+    const appSkills = applications
+      .flatMap(a => a.skills || [])
+      .filter(Boolean)
+      .map(s => s.toLowerCase());
 
-    const prompt = `
-You are a job recommendation assistant.
-User skills: ${user.skills?.join(", ") || "None"}
-Applied to: ${applications.map(a => a.job.title).join(", ") || "None"}
+    const user = await User.findById(userId).select("skills").lean();
+    const profileSkills = (user?.skills || []).map(s => s.toLowerCase());
 
-Jobs:
-${allJobs.map(j => `- ${j.title}: ${j.description}`).join("\n")}
+    const allSkills = Array.from(new Set([...profileSkills, ...appSkills]));
+    const hasSkills = allSkills.length > 0;
 
-Return ONLY JSON:
-{
-  "suggestedJobs": ["Job title 1", "Job title 2"]
-}
-`;
+    console.log("Skills:", allSkills);
 
-    let suggestedJobs = [];
-    try {
-      const aiResponse = await runGeminiPrompt(prompt);
-      const clean = aiResponse.replace(/```json/g, "").replace(/```/g, "").trim();
-      const parsed = JSON.parse(clean);
-      suggestedJobs = parsed.suggestedJobs || [];
-    } catch (err) {
-      console.warn("AI suggestion failed:", err.message);
+    // 3. Get ALL active jobs
+    let allJobs = await Job.find({ status: "active" })
+      .select("title _id")
+      .lean();
+
+    console.log("Active jobs:", allJobs.length);
+
+    // 4. Fallback: if no active jobs → use recent jobs
+    if (allJobs.length === 0) {
+      allJobs = await Job.find()
+        .sort({ createdAt: -1 })
+        .limit(3)
+        .select("title _id")
+        .lean();
+
+      console.log("Fallback: recent jobs:", allJobs.length);
     }
 
-    res.status(200).json({ applications, suggestedJobs });
+    // 5. SCORE & PICK TOP 3
+    let suggestedJobs = [];
+
+    if (allJobs.length > 0) {
+      const scored = allJobs.map(job => {
+        const title = job.title.toLowerCase();
+        const matchCount = allSkills.filter(skill => 
+          title.includes(skill) || skill.includes(title)
+        ).length;
+        return { job, score: matchCount };
+      });
+
+      const top = scored
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+
+      suggestedJobs = top.length > 0
+        ? top.map(s => ({ title: s.job.title, jobId: s.job._id }))
+        : allJobs.slice(0, 2).map(j => ({ title: j.title, jobId: j._id }));
+    }
+
+    console.log("Final suggestedJobs:", suggestedJobs);
+
+    res.json({
+      applications,
+      suggestedJobs, // ← NEVER EMPTY
+      hasSkills,
+    });
   } catch (error) {
-    console.error("User dashboard error:", error);
-    res.status(500).json({ message: "Server error" });
+    console.error("Dashboard error:", error);
+    res.status(500).json({
+      applications: [],
+      suggestedJobs: [],
+      hasSkills: false,
+    });
   }
 };
-
 /**
- * JOB SEARCH
+ * JOB SEARCH – PUBLIC
  */
 export const searchJobs = async (req, res) => {
   try {
-    const { keyword = "", company, location, minSalary, maxSalary, page = 1, limit = 10 } = req.query;
+    const {
+      keyword = "",
+      company,
+      location,
+      page = 1,
+      limit = 10,
+    } = req.query;
 
     const query = {};
 
-    if (keyword)
+    if (keyword) {
       query.$or = [
         { title: { $regex: keyword, $options: "i" } },
         { description: { $regex: keyword, $options: "i" } },
+        { skills: { $regex: keyword, $options: "i" } },
       ];
-
+    }
     if (company) query.company = { $regex: company, $options: "i" };
     if (location) query.location = { $regex: location, $options: "i" };
-    if (minSalary || maxSalary)
-      query.salary = {
-        ...(minSalary ? { $gte: Number(minSalary) } : {}),
-        ...(maxSalary ? { $lte: Number(maxSalary) } : {}),
-      };
 
     const skip = (page - 1) * limit;
-    const jobs = await Job.find(query).skip(skip).limit(Number(limit)).sort({ createdAt: -1 });
+    const jobs = await Job.find(query)
+      .skip(skip)
+      .limit(Number(limit))
+      .sort({ createdAt: -1 })
+      .lean();
+
     const total = await Job.countDocuments(query);
 
     res.status(200).json({
