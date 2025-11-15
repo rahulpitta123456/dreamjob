@@ -22,12 +22,17 @@ const app = express();
 /* -------------------------------------------------
    1. CORS – Allow Specific Frontend + Vercel Preview URLs
    ------------------------------------------------- */
-const allowedOrigins = [
-  "https://dreamjob-5uu6.vercel.app",     // Your frontend
-  "http://localhost:3000",                // Local dev
-  "http://localhost:5173",                // Vite
-  "https://dreamjob-sigma.vercel.app",    // Optional: same domain
-];
+app.use(
+  cors({
+    origin: "*",           // ← Allows ALL domains
+    credentials: true,     // ← For cookies, auth headers
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  })
+);
+
+// Handle preflight for ALL routes
+app.options("*", cors());
 
 app.use(
   cors({
