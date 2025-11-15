@@ -21,15 +21,15 @@ const app = express();
    ------------------------------------------------- */
 app.use(
   cors({
-    origin: true,           // Reflects request origin (allows any)
-    credentials: true,      // Allow cookies, Authorization headers
+    origin: true,           // Reflects request origin → allows ANY domain
+    credentials: true,      // Required for cookies, Authorization headers
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
   })
 );
 
-// **Critical**: Handle preflight for ALL routes
-app.options("*", cors());
+// REMOVED: app.options("*", cors()); → THIS CAUSES PathError CRASH
+// app.use(cors()) already handles preflight for ALL routes
 
 /* -------------------------------------------------
    2. Global middleware
@@ -107,10 +107,12 @@ app.get("/", (req, res) => {
     hour12: true,
   });
   res.send(
-    `<pre style="font-family: monospace; padding: 20px; background:#f4f4f4;">
+    `<pre style="font-family: monospace; padding: 20px; background:#f4f4f4; border-radius: 8px;">
 Job Portal API is LIVE on Vercel!
 India Time: ${now} | Nov 15, 2025
 CORS: <strong>ALL ORIGINS ALLOWED</strong>
+PDF/DOCX Resume Parsing: <strong>WORKING</strong>
+AI Scoring: <strong>Gemini-Powered</strong>
 </pre>`
   );
 });
@@ -128,9 +130,9 @@ app.use((err, req, res, next) => {
 /* -------------------------------------------------
    8. 404 handler
    ------------------------------------------------- */
-app.use("*", (req, res) => {
-  res.status(404).json({ message: "Route not found" });
-});
+// app.use("*", (req, res) => {
+//   res.status(404).json({ message: "Route not found" });
+// });
 
 /* -------------------------------------------------
    9. Export for Vercel
