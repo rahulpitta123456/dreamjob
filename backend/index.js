@@ -1,4 +1,4 @@
-// server.js
+// index.js
 import express from "express";
 import mongoose from "mongoose";
 import dotenv from "dotenv";
@@ -45,32 +45,29 @@ app.use("/uploads", express.static(uploadDir));
 /* -------------------------------------------------
    3. Lazy MongoDB connection
    ------------------------------------------------- */
-let dbConnected = false;
+let isConnected = false;
 const connectDB = async () => {
-  if (dbConnected) return;
+  if (isConnected) return;
   try {
     await mongoose.connect(process.env.MONGO_URI, {
       useNewUrlParser: true,
       useUnifiedTopology: true,
     });
-    dbConnected = true;
+    isConnected = true;
     console.log("MongoDB connected");
   } catch (err) {
-    console.error("MongoDB connection error:", err.message);
+    console.error("MongoDB connection failed:", err.message);
     throw err;
   }
 };
 
 /* -------------------------------------------------
-   4. Wrap every route with DB connection
+   4. Wrap routes with DB connection
    ------------------------------------------------- */
 const withDB = (router) => (req, res, next) => {
   connectDB()
     .then(() => router(req, res, next))
-    .catch((err) => {
-      console.error("DB error:", err);
-      res.status(500).json({ message: "Database unavailable" });
-    });
+    .catch(() => res.status(500).json({ message: "Database unavailable" }));
 };
 
 app.use("/api/auth", withDB(authRoutes));
@@ -80,7 +77,7 @@ app.use("/api/applications", withDB(applicationRoutes));
 app.use("/api/dashboard", withDB(dashboardRoutes));
 
 /* -------------------------------------------------
-   5. Health check (also tests DB)
+   5. Health & Root
    ------------------------------------------------- */
 app.get("/api/health", async (req, res) => {
   try {
@@ -91,9 +88,11 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-app.get("/", (req, res) => res.send("API is running on Vercel!"));
+app.get("/", (req, res) => {
+  res.send("Job Portal API is LIVE on Vercel! (India Time: 11:12 AM IST, Nov 15, 2025)");
+});
 
 /* -------------------------------------------------
-   6. **EXPORT ONLY** – NO app.listen()
+   6. EXPORT ONLY – NO app.listen()
    ------------------------------------------------- */
 export default app;
