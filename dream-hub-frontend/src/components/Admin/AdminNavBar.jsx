@@ -1,7 +1,7 @@
 import React, { useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
-import "./AdminNavbar.css"; // External CSS
+import "./AdminNavBar.css"; // External CSS
 
 const AdminNavbar = () => {
   const { logout } = useContext(AuthContext);
