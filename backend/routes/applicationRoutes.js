@@ -1,4 +1,4 @@
-// routes/applicationRoutes.js
+// backend/routes/applicationRoutes.js
 import express from "express";
 import multer from "multer";
 import {
@@ -13,52 +13,101 @@ import { generateDownloadUrl } from "../utils/cloudinary.js";
 
 const router = express.Router();
 
-// ---- MEMORY STORAGE (NO DISK) ----
+// ==================== MULTER CONFIG ====================
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
+
   fileFilter: (req, file, cb) => {
-    const allowed = [
+    const allowedMimes = [
       "application/pdf",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // .docx
     ];
-    const ext = file.originalname.toLowerCase().slice(-5);
-    if (allowed.includes(file.mimetype) && [".pdf", ".docx"].includes(ext)) {
+
+    const allowedExts = [".pdf", ".docx"];
+
+    const ext = file.originalname.toLowerCase().slice(file.originalname.lastIndexOf("."));
+
+    if (allowedMimes.includes(file.mimetype) && allowedExts.includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error("Only PDF or DOCX allowed"));
+      const err = new Error(
+        "Invalid file type. Only PDF and DOCX files are allowed.\n" +
+        "Tip: Save .doc files as PDF or DOCX (File → Save As)."
+      );
+      err.status = 400;
+      cb(err, false);
     }
   },
 });
 
-// ---- ROUTES ----
-router.post("/apply/:jobId", verifyToken, upload.single("resume"), applyForJob);
-router.get("/my-applications", verifyToken, getUserApplications);
-router.get("/admin/all", verifyToken, verifyAdmin, getAllApplications);
-router.put("/admin/status/:id", verifyToken, verifyAdmin, updateApplicationStatus);
+// ==================== ROUTES ====================
 
-// ---- DOWNLOAD (signed URL) ----
+// Apply to job
+router.post(
+  "/apply/:jobId",
+  verifyToken,
+  upload.single("resume"),
+  applyForJob
+);
+
+// Get user's own applications
+router.get("/my-applications", verifyToken, getUserApplications);
+
+// Admin: Get all applications
+router.get("/admin/all", verifyToken, verifyAdmin, getAllApplications);
+
+// Admin: Update status
+router.put(
+  "/admin/status/:id",
+  verifyToken,
+  verifyAdmin,
+  updateApplicationStatus
+);
+
+// ==================== DOWNLOAD RESUME (Signed URL) ====================
 router.get("/download/:id", verifyToken, async (req, res) => {
   try {
     const app = await Application.findById(req.params.id)
       .populate("user", "fullName")
       .populate("job", "title");
 
-    if (!app?.publicId) return res.status(404).json({ message: "Resume not found" });
+    if (!app || !app.publicId) {
+      return res.status(404).json({ message: "Resume not found" });
+    }
 
     const isOwner = app.user._id.toString() === req.user.id;
     const isAdmin = req.user.role === "admin";
-    if (!isOwner && !isAdmin) return res.status(403).json({ message: "Forbidden" });
 
-    const safeName = (app.user.fullName || "User").replace(/[^a-zA-Z0-9\s-]/g, "").trim().replace(/\s+/g, "_");
-    const safeTitle = (app.job.title || "Job").replace(/[^a-zA-Z0-9\s-]/g, "").trim().slice(0, 30).replace(/\s+/g, "_");
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    // Sanitize filename
+    const safeName = (app.user.fullName || "Candidate")
+      .replace(/[^a-zA-Z0-9\s-]/g, "")
+      .trim()
+      .replace(/\s+/g, "_");
+
+    const safeTitle = (app.job.title || "Job")
+      .replace(/[^a-zA-Z0-9\s-]/g, "")
+      .trim()
+      .slice(0, 30)
+      .replace(/\s+/g, "_");
+
     const filename = `${safeName}_Resume_${safeTitle}.pdf`;
 
-    const url = generateDownloadUrl(app.publicId, filename);
-    res.json({ downloadUrl: url, filename });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ message: "Failed to generate link" });
+    const downloadUrl = generateDownloadUrl(app.publicId, filename);
+
+    return res.json({
+      message: "Download link generated",
+      downloadUrl,
+      filename,
+      expiresIn: "15 minutes",
+    });
+  } catch (err) {
+    console.error("Download route error:", err.message);
+    return res.status(500).json({ message: "Failed to generate download link" });
   }
 });
 

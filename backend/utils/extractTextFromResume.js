@@ -1,46 +1,39 @@
 // backend/utils/extractTextFromResume.js
-import fs from "fs";
-import path from "path";
 import mammoth from "mammoth";
-import { createRequire } from "module";
-
-const require = createRequire(import.meta.url);
-const pdf = require("pdf-parse");  // pdf-parse@1.1.1 (safe)
+import pdfParse from "pdf-parse";
 
 /**
- * Extract text from PDF or DOCX
- * @param {string} filePath
+ * Extract text from PDF or DOCX buffer
+ * @param {Buffer} buffer
+ * @param {string} mimetype
  * @returns {Promise<string>}
  */
-const extractTextFromResume = async (filePath) => {
+const extractTextFromResume = async (buffer, mimetype) => {
   try {
-    console.log("Reading file:", filePath);
-
-    if (!fs.existsSync(filePath)) {
-      throw new Error("File not found");
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+      throw new Error("Invalid or empty file buffer");
     }
 
-    const ext = path.extname(filePath).toLowerCase();
-
-    if (ext === ".pdf") {
-      const dataBuffer = fs.readFileSync(filePath);
-      const data = await pdf(dataBuffer);
+    // --- PDF ---
+    if (mimetype === "application/pdf") {
+      const data = await pdfParse(buffer);
       const text = data.text.trim();
       console.log(`PDF extracted: ${data.numpages} pages, ${text.length} chars`);
       return text;
     }
 
-    if (ext === ".docx") {
-      const result = await mammoth.extractRawText({ path: filePath });
+    // --- DOCX ---
+    if (mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+      const result = await mammoth.extractRawText({ buffer });
       const text = result.value.trim();
       console.log(`DOCX extracted: ${text.length} chars`);
       return text;
     }
 
-    throw new Error("Only .pdf and .docx supported");
-
+    // --- Unsupported ---
+    throw new Error("Unsupported file type");
   } catch (err) {
-    console.error("Extraction failed:", err.message);
+    console.error("Text extraction failed:", err.message);
     return "";
   }
 };
