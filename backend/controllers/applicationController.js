@@ -3,7 +3,7 @@ import Application from "../models/Application.js";
 import User from "../models/User.js";
 import Job from "../models/Job.js";
 import { uploadToCloudinary } from "../utils/cloudinary.js";
-import extractTextFromResume from "../utils/extractTextFromResume.js";
+import extractTextFromResume from "../utils/extractTextFromResume.mjs";
 import { runGeminiPrompt } from "../utils/geminiClient.js";
 
 export const applyForJob = async (req, res) => {
