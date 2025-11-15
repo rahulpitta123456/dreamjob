@@ -19,61 +19,69 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
 const app = express();
 
-// === 1. Create uploads folder (runs once per cold start) ===
+/* -------------------------------------------------
+   1. Create uploads folder (once per cold start)
+   ------------------------------------------------- */
 const uploadDir = path.join(__dirname, "uploads");
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
   console.log("uploads/ folder created");
 }
 
-// === 2. Middleware ===
+/* -------------------------------------------------
+   2. Global middleware
+   ------------------------------------------------- */
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cors({ origin: "*" }));
 app.use(cookieParser());
 app.use(morgan("dev"));
 
-// Serve uploads
+/* Serve uploaded files */
 app.use("/uploads", express.static(uploadDir));
 
-// === 3. Lazy MongoDB Connection ===
-let isConnected = false;
+/* -------------------------------------------------
+   3. Lazy MongoDB connection
+   ------------------------------------------------- */
+let dbConnected = false;
 const connectDB = async () => {
-  if (isConnected) return;
+  if (dbConnected) return;
   try {
     await mongoose.connect(process.env.MONGO_URI, {
       useNewUrlParser: true,
       useUnifiedTopology: true,
     });
-    isConnected = true;
-    console.log("MongoDB Connected");
+    dbConnected = true;
+    console.log("MongoDB connected");
   } catch (err) {
     console.error("MongoDB connection error:", err.message);
     throw err;
   }
 };
 
-// === 4. Routes with DB connect on-demand ===
-const withDB = (handler) => async (req, res) => {
-  try {
-    await connectDB();
-    return handler(req, res);
-  } catch (err) {
-    console.error("DB Error:", err);
-    return res.status(500).json({ message: "Database connection failed" });
-  }
+/* -------------------------------------------------
+   4. Wrap every route with DB connection
+   ------------------------------------------------- */
+const withDB = (router) => (req, res, next) => {
+  connectDB()
+    .then(() => router(req, res, next))
+    .catch((err) => {
+      console.error("DB error:", err);
+      res.status(500).json({ message: "Database unavailable" });
+    });
 };
 
-app.use("/api/auth", (req, res, next) => withDB(() => authRoutes(req, res, next))(req, res, next));
-app.use("/api/pass", (req, res, next) => withDB(() => forgotRoutes(req, res, next))(req, res, next));
-app.use("/api/jobs", (req, res, next) => withDB(() => jobRoutes(req, res, next))(req, res, next));
-app.use("/api/applications", (req, res, next) => withDB(() => applicationRoutes(req, res, next))(req, res, next));
-app.use("/api/dashboard", (req, res, next) => withDB(() => dashboardRoutes(req, res, next))(req, res, next));
+app.use("/api/auth", withDB(authRoutes));
+app.use("/api/pass", withDB(forgotRoutes));
+app.use("/api/jobs", withDB(jobRoutes));
+app.use("/api/applications", withDB(applicationRoutes));
+app.use("/api/dashboard", withDB(dashboardRoutes));
 
-// === 5. Health & Root ===
+/* -------------------------------------------------
+   5. Health check (also tests DB)
+   ------------------------------------------------- */
 app.get("/api/health", async (req, res) => {
   try {
     await connectDB();
@@ -83,9 +91,9 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-app.get("/", (req, res) => {
-  res.send("API is running on Vercel!");
-});
+app.get("/", (req, res) => res.send("API is running on Vercel!"));
 
-// === 6. EXPORT ONLY — NO app.listen() ===
+/* -------------------------------------------------
+   6. **EXPORT ONLY** – NO app.listen()
+   ------------------------------------------------- */
 export default app;
