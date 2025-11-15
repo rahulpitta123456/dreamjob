@@ -2,7 +2,7 @@
 import React, { createContext, useState, useEffect } from "react";
 import axios from "axios";
 
-const API_URL = "https://dreamjob-sigma.vercel.app/api";
+const API_URL = "https://dreamjob-5i5k.vercel.app/api";
 
 export const AuthContext = createContext();
 

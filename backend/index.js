@@ -19,15 +19,38 @@ const app = express();
 /* -------------------------------------------------
    1. CORS – ALLOW ALL ORIGINS (including credentials)
    ------------------------------------------------- */
+/* -------------------------------------------------
+   1. CORS – Allow Specific Frontend + Vercel Preview URLs
+   ------------------------------------------------- */
+const allowedOrigins = [
+  "https://dreamjob-5uu6.vercel.app",     // Your frontend
+  "http://localhost:3000",                // Local dev
+  "http://localhost:5173",                // Vite
+  "https://dreamjob-sigma.vercel.app",    // Optional: same domain
+];
+
 app.use(
   cors({
-    origin: true,           // Reflects request origin → allows ANY domain
-    credentials: true,      // Required for cookies, Authorization headers
+    origin: (origin, callback) => {
+      // Allow non-browser requests (Postman, server, etc.)
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        // Optional: Allow all Vercel preview URLs
+        if (origin.endsWith(".vercel.app")) {
+          callback(null, true);
+        } else {
+          callback(new Error("CORS: Not allowed"));
+        }
+      }
+    },
+    credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
   })
 );
-
 // REMOVED: app.options("*", cors()); → THIS CAUSES PathError CRASH
 // app.use(cors()) already handles preflight for ALL routes
 
