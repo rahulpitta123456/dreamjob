@@ -2,64 +2,44 @@
 import mammoth from "mammoth";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.js";
 
-// Set worker source (Node.js compatible, no network fetch)
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+// Use CDN worker (Vercel allows it)
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
 
 /**
- * Extract text from PDF or DOCX buffer
- * @param {Buffer} buffer
- * @param {string} mimetype
- * @returns {Promise<string>}
+ * Extract text from PDF or DOCX
  */
 const extractTextFromResume = async (buffer, mimetype) => {
   try {
     if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
-      throw new Error("Invalid or empty file buffer");
+      throw new Error("Empty file");
     }
 
-    // --- PDF (text-only, no rendering) ---
+    // PDF
     if (mimetype === "application/pdf") {
-      // Load document (disable font/image fetching to avoid DOM)
-      const loadingTask = pdfjsLib.getDocument({
-        data: new Uint8Array(buffer),
-        // Disable worker if issues (fallback to main thread)
-        disableWorker: false,
-        // No image/font callbacks → text-only
-        cMapUrl: undefined,
-        cMapPacked: false,
-        verbosity: 0, // Suppress warnings
-      });
-
+      const loadingTask = pdfjsLib.getDocument({ data: buffer });
       const pdf = await loadingTask.promise;
-      let fullText = "";
+      let text = "";
 
-      // Extract text from all pages
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
-        const textContent = await page.getTextContent();
-        const pageText = textContent.items
-          .map((item) => item.str)
-          .join(" ");
-        fullText += pageText + "\n";
+        const content = await page.getTextContent();
+        text += content.items.map(item => item.str).join(" ") + "\n";
       }
 
-      const text = fullText.trim();
-      console.log(`PDF extracted: ${pdf.numPages} pages, ${text.length} chars`);
-      return text;
+      console.log(`PDF: ${pdf.numPages} pages, ${text.length} chars`);
+      return text.trim();
     }
 
-    // --- DOCX ---
+    // DOCX
     if (mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
       const result = await mammoth.extractRawText({ buffer });
-      const text = result.value.trim();
-      console.log(`DOCX extracted: ${text.length} chars`);
-      return text;
+      console.log(`DOCX: ${result.value.length} chars`);
+      return result.value.trim();
     }
 
-    // --- Unsupported ---
-    throw new Error("Unsupported file type");
+    throw new Error("Unsupported file");
   } catch (err) {
-    console.error("Text extraction failed:", err.message);
+    console.error("Extract failed:", err.message);
     return "";
   }
 };
