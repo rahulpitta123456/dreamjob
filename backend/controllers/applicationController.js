@@ -3,7 +3,7 @@ import Application from "../models/Application.js";
 import User from "../models/User.js";
 import Job from "../models/Job.js";
 import { uploadToCloudinary } from "../utils/cloudinary.js";
-import { extractTextFromBuffer } from "../utils/extractTextFromResume.js";
+import extractTextFromResume  from "../utils/extractTextFromResume.js";
 import { runGeminiPrompt } from "../utils/geminiClient.js";
 
 export const applyForJob = async (req, res) => {
@@ -33,7 +33,7 @@ export const applyForJob = async (req, res) => {
     if (!req.file) return res.status(400).json({ message: "Resume required" });
 
     // ---- 5. Extract text from memory buffer ----
-    const resumeText = await extractTextFromBuffer(req.file.buffer, req.file.mimetype);
+    const resumeText = await extractTextFromResume(req.file.buffer, req.file.mimetype);
     if (!resumeText || resumeText.length < 50) {
       return res.status(400).json({ message: "Resume text unreadable or too short" });
     }
