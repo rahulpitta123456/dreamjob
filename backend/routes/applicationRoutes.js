@@ -1,7 +1,6 @@
 // routes/applicationRoutes.js
 import express from "express";
 import multer from "multer";
-import path from "path";
 import {
   applyForJob,
   getUserApplications,
@@ -14,29 +13,23 @@ import { generateDownloadUrl } from "../utils/cloudinary.js";
 
 const router = express.Router();
 
-// === MULTER CONFIG ===
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, "uploads/"),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (![".pdf", ".docx"].includes(ext)) {
-      return cb(new Error("Only PDF and DOCX allowed"));
-    }
-    const unique = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, `resume-${unique}${ext}`);
-  },
-});
-
+// === MULTER: MEMORY STORAGE (NO DISK) ===
 const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
+  storage: multer.memoryStorage(), // Keep file in memory
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
   fileFilter: (req, file, cb) => {
-    const allowed = [
+    const allowedTypes = [
       "application/pdf",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ];
-    if (allowed.includes(file.mimetype)) cb(null, true);
-    else cb(new Error("Invalid file type"));
+    const allowedExts = [".pdf", ".docx"];
+
+    const ext = file.originalname.toLowerCase().slice(file.originalname.lastIndexOf("."));
+    if (allowedTypes.includes(file.mimetype) && allowedExts.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only PDF and DOCX files are allowed"));
+    }
   },
 });
 
@@ -46,7 +39,7 @@ router.get("/my-applications", verifyToken, getUserApplications);
 router.get("/admin/all", verifyToken, verifyAdmin, getAllApplications);
 router.put("/admin/status/:id", verifyToken, verifyAdmin, updateApplicationStatus);
 
-// === RESUME DOWNLOAD (FREE PLAN) ===
+// === RESUME DOWNLOAD (Cloudinary Signed URL) ===
 router.get("/download/:id", verifyToken, async (req, res) => {
   try {
     const app = await Application.findById(req.params.id)
@@ -79,7 +72,7 @@ router.get("/download/:id", verifyToken, async (req, res) => {
     res.json({ downloadUrl, filename });
   } catch (err) {
     console.error("Download error:", err);
-    res.status(500).json({ message: "Failed to generate link" });
+    res.status(500).json({ message: "Failed to generate download link" });
   }
 });
 
