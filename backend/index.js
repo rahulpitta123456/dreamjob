@@ -17,47 +17,25 @@ dotenv.config();
 const app = express();
 
 /* -------------------------------------------------
-   1. CORS – ALLOW ALL ORIGINS (including credentials)
-   ------------------------------------------------- */
-/* -------------------------------------------------
-   1. CORS – Allow Specific Frontend + Vercel Preview URLs
+   1. CORS – ALLOW *ALL* ORIGINS (ANY URL)
    ------------------------------------------------- */
 app.use(
   cors({
-    origin: "*",           // ← Allows ALL domains
-    credentials: true,     // ← For cookies, auth headers
+    origin: "*",           // Allow ALL domains
+    credentials: true,     // For cookies, auth headers
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
   })
 );
 
-// Handle preflight for ALL routes
-app.options("*", cors());
-
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow non-browser requests (Postman, server, etc.)
-      if (!origin) return callback(null, true);
-
-      if (allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        // Optional: Allow all Vercel preview URLs
-        if (origin.endsWith(".vercel.app")) {
-          callback(null, true);
-        } else {
-          callback(new Error("CORS: Not allowed"));
-        }
-      }
-    },
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-  })
-);
-// REMOVED: app.options("*", cors()); → THIS CAUSES PathError CRASH
-// app.use(cors()) already handles preflight for ALL routes
+// Manual preflight handler (replaces app.options("*"))
+app.use((req, res, next) => {
+  if (req.method === "OPTIONS") {
+    res.status(200).end();
+  } else {
+    next();
+  }
+});
 
 /* -------------------------------------------------
    2. Global middleware
@@ -139,7 +117,7 @@ app.get("/", (req, res) => {
 Job Portal API is LIVE on Vercel!
 India Time: ${now} | Nov 15, 2025
 CORS: <strong>ALL ORIGINS ALLOWED</strong>
-PDF/DOCX Resume Parsing: <strong>WORKING</strong>
+PDF/DOCX Resume Parsing: <strong>CDN-POWERED</strong>
 AI Scoring: <strong>Gemini-Powered</strong>
 </pre>`
   );
@@ -154,13 +132,6 @@ app.use((err, req, res, next) => {
     message: err.message || "Server Error",
   });
 });
-
-/* -------------------------------------------------
-   8. 404 handler
-   ------------------------------------------------- */
-// app.use("*", (req, res) => {
-//   res.status(404).json({ message: "Route not found" });
-// });
 
 /* -------------------------------------------------
    9. Export for Vercel
