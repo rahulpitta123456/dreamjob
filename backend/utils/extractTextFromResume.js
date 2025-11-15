@@ -1,8 +1,11 @@
 // backend/utils/extractTextFromResume.js
 import fs from "fs";
 import path from "path";
-import pdf from "pdf-parse";   // Pure Node.js PDF parser
 import mammoth from "mammoth";
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+const pdf = require("pdf-parse");  // Use require() for CommonJS module
 
 /**
  * Extract plain text from PDF or DOCX resume
@@ -19,7 +22,7 @@ const extractTextFromResume = async (filePath) => {
 
     const ext = path.extname(filePath).toLowerCase();
 
-    // === PDF: Use pdf-parse (no DOM, no worker) ===
+    // === PDF: Use pdf-parse (via require) ===
     if (ext === ".pdf") {
       const dataBuffer = fs.readFileSync(filePath);
       const data = await pdf(dataBuffer);
