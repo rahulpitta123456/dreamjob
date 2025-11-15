@@ -1,15 +1,15 @@
-// backend/utils/extractTextFromResume.js
+// backend/utils/extractTextFromResume.mjs
 import mammoth from "mammoth";
 import * as pdfjsLib from "pdfjs-dist";
 
-// CORRECT: Use main entry, not /legacy/build/pdf.js
-// pdfjs-dist automatically provides ESM-compatible version
-
-// Set worker via CDN (works locally + Vercel)
+// Use CDN worker (works on Vercel)
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
 
 /**
- * Extract text from PDF or DOCX
+ * Extract text from PDF or DOCX buffer
+ * @param {Buffer} buffer
+ * @param {string} mimetype
+ * @returns {Promise<string>}
  */
 const extractTextFromResume = async (buffer, mimetype) => {
   try {
@@ -27,14 +27,14 @@ const extractTextFromResume = async (buffer, mimetype) => {
         text += content.items.map(item => item.str).join(" ") + "\n";
       }
 
-      console.log(`PDF extracted: ${pdf.numPages} pages, ${text.length} chars`);
+      console.log(`[PDF] ${pdf.numPages} pages, ${text.length} chars`);
       return text.trim();
     }
 
     // DOCX
-    if (mimetype.includes("word")) {
+    if (mimetype.includes("word") || mimetype.includes("officedocument")) {
       const result = await mammoth.extractRawText({ buffer });
-      console.log(`DOCX extracted: ${result.value.length} chars`);
+      console.log(`[DOCX] ${result.value.length} chars`);
       return result.value.trim();
     }
 
