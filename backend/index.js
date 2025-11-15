@@ -1,10 +1,11 @@
 // backend/index.js
 import express from "express";
-import mongoose from "mongoose";
-import dotenv from "dotenv";
 import cors from "cors";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
+import dotenv from "dotenv";
+
+import { connectDB } from "./utils/db.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
@@ -17,24 +18,21 @@ dotenv.config();
 const app = express();
 
 /* -------------------------------------------------
-   1. CORS – ALLOW *ALL* ORIGINS (ANY URL)
+   1. CORS – ALLOW *ALL* ORIGINS
    ------------------------------------------------- */
 app.use(
   cors({
-    origin: "*",           // Allow ALL domains
-    credentials: true,     // For cookies, auth headers
+    origin: "*",
+    credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
   })
 );
 
-// Manual preflight handler (replaces app.options("*"))
+// Manual pre-flight (safe for Vercel)
 app.use((req, res, next) => {
-  if (req.method === "OPTIONS") {
-    res.status(200).end();
-  } else {
-    next();
-  }
+  if (req.method === "OPTIONS") return res.status(200).end();
+  next();
 });
 
 /* -------------------------------------------------
@@ -46,38 +44,33 @@ app.use(cookieParser());
 app.use(morgan("dev"));
 
 /* -------------------------------------------------
-   3. Lazy MongoDB connection
+   3. OPTIONAL: warm-up DB at server start
+       (makes the first real request instant)
    ------------------------------------------------- */
-let isConnected = false;
+connectDB().catch(() => {});   // fire-and-forget; errors are logged inside db.js
 
-const connectDB = async () => {
-  if (isConnected) return;
+/* -------------------------------------------------
+   4. DB-wrapped router helper
+       – skips DB on OPTIONS
+       – guarantees connectDB() before any route runs
+   ------------------------------------------------- */
+const withDB = (router) => async (req, res, next) => {
+  if (req.method === "OPTIONS") return next();   // let CORS handle pre-flight
+
   try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-    isConnected = true;
-    console.log("MongoDB connected");
+    await connectDB();          // lazy, idempotent
+    router(req, res, next);
   } catch (err) {
-    console.error("MongoDB connection failed:", err.message);
-    throw err;
+    console.error("DB error:", err.message);
+    res
+      .status(500)
+      .json({ message: "Database unavailable. Try again later." });
   }
 };
 
 /* -------------------------------------------------
-   4. Wrap all routes with DB connection
+   5. Routes
    ------------------------------------------------- */
-const withDB = (router) => async (req, res, next) => {
-  try {
-    await connectDB();
-    router(req, res, next);
-  } catch (err) {
-    console.error("DB error:", err.message);
-    res.status(500).json({ message: "Database unavailable. Try again later." });
-  }
-};
-
 app.use("/api/auth", withDB(authRoutes));
 app.use("/api/pass", withDB(forgotRoutes));
 app.use("/api/jobs", withDB(jobRoutes));
@@ -85,7 +78,7 @@ app.use("/api/applications", withDB(applicationRoutes));
 app.use("/api/dashboard", withDB(dashboardRoutes));
 
 /* -------------------------------------------------
-   5. Health check
+   6. Health check
    ------------------------------------------------- */
 app.get("/api/health", async (req, res) => {
   try {
@@ -103,7 +96,7 @@ app.get("/api/health", async (req, res) => {
 });
 
 /* -------------------------------------------------
-   6. Root route
+   7. Root route
    ------------------------------------------------- */
 app.get("/", (req, res) => {
   const now = new Date().toLocaleString("en-IN", {
@@ -113,7 +106,7 @@ app.get("/", (req, res) => {
     hour12: true,
   });
   res.send(
-    `<pre style="font-family: monospace; padding: 20px; background:#f4f4f4; border-radius: 8px;">
+    `<pre style="font-family: monospace; padding:20px;background:#f4f4f4;border-radius:8px;">
 Job Portal API is LIVE on Vercel!
 India Time: ${now} | Nov 15, 2025
 CORS: <strong>ALL ORIGINS ALLOWED</strong>
@@ -124,7 +117,7 @@ AI Scoring: <strong>Gemini-Powered</strong>
 });
 
 /* -------------------------------------------------
-   7. Global error handler
+   8. Global error handler
    ------------------------------------------------- */
 app.use((err, req, res, next) => {
   console.error("Error:", err.message);
