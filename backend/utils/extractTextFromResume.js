@@ -1,13 +1,8 @@
-// backend/utils/extractTextFromResume.mjs  (or .js)
-
-import mammoth from "mammoth";
-import pdfParse from "pdf-parse";
+// backend/utils/extractTextFromResume.mjs
 
 /**
- * Extract text from PDF or DOCX resume
- * @param {Buffer} buffer
- * @param {string} mimetype
- * @returns {Promise<string>}
+ * Extract text from PDF/DOCX using CDN (no npm install needed)
+ * Works on Vercel, Netlify, Cloudflare, etc.
  */
 const extractTextFromResume = async (buffer, mimetype) => {
   try {
@@ -15,23 +10,38 @@ const extractTextFromResume = async (buffer, mimetype) => {
 
     const type = mimetype?.toLowerCase();
 
-    // PDF
+    // ==================== PDF via CDN ====================
     if (type === "application/pdf") {
+      // Load pdf-parse from CDN
+      const { default: pdfParse } = await import(
+        "https://cdn.jsdelivr.net/npm/pdf-parse@1.1.1/lib/pdf-parse.mjs"
+      );
+
       const data = await pdfParse(buffer);
       console.log(`[PDF] ${data.numpages} pages, ${data.text.length} chars`);
       return data.text.trim();
     }
 
-    // DOCX
+    // ==================== DOCX via CDN ====================
     if (type.includes("word") || type.includes("officedocument")) {
-      const result = await mammoth.extractRawText({ buffer });
+      // Load mammoth browser version from CDN
+      const { default: mammoth } = await import(
+        "https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"
+      );
+
+      const arrayBuffer = buffer.buffer.slice(
+        buffer.byteOffset,
+        buffer.byteOffset + buffer.byteLength
+      );
+
+      const result = await mammoth.extractRawText({ arrayBuffer });
       console.log(`[DOCX] ${result.value.length} chars`);
       return result.value.trim();
     }
 
     return "";
   } catch (err) {
-    console.error("Text extraction failed:", err.message);
+    console.error("CDN Text extraction failed:", err.message);
     return "";
   }
 };
